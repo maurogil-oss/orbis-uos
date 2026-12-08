@@ -9,8 +9,17 @@ routerAdd('GET', '/backend/v1/interop/h3-cells', (e) => {
   let filterModo = ''
   try {
     const q = e.requestInfo().query
-    if (q && q.codigo_ibge) {
-      codigoIbge = String(q.codigo_ibge).replace(/\D/g, '') || '4106902'
+    if (q && q.codigo_ibge !== undefined && q.codigo_ibge !== null) {
+      const rawIbge = String(q.codigo_ibge).trim()
+      if (rawIbge !== '') {
+        if (!/^\d+$/.test(rawIbge)) {
+          return e.json(400, {
+            error: 'BAD_REQUEST',
+            message: 'O parâmetro codigo_ibge deve conter apenas dígitos numéricos.',
+          })
+        }
+        codigoIbge = rawIbge
+      }
     }
     if (q && q.modo) {
       filterModo = String(q.modo).trim()
@@ -24,10 +33,11 @@ routerAdd('GET', '/backend/v1/interop/h3-cells', (e) => {
   try {
     segments = $app.findRecordsByFilter(
       'road_segments',
-      "codigo_ibge = '" + codigoIbge + "'",
+      'codigo_ibge = {:codigo_ibge}',
       '-updated',
       200,
       0,
+      { codigo_ibge: codigoIbge },
     )
   } catch (err) {
     segments = []

@@ -28,13 +28,14 @@ routerAdd('GET', '/backend/v1/public/portal-status', (e) => {
         }
       } catch (_) {}
 
-      let publicTrail = []
+      let auditSummary = { total_eventos: 0, status_auditoria: 'ativo' }
       try {
         const rawTrail = settings.get('audit_trail')
         if (Array.isArray(rawTrail)) {
-          publicTrail = rawTrail
+          auditSummary.total_eventos = rawTrail.length
         } else if (typeof rawTrail === 'string' && rawTrail.trim()) {
-          publicTrail = JSON.parse(rawTrail)
+          const parsed = JSON.parse(rawTrail)
+          auditSummary.total_eventos = Array.isArray(parsed) ? parsed.length : 0
         }
       } catch (_) {}
 
@@ -45,7 +46,7 @@ routerAdd('GET', '/backend/v1/public/portal-status', (e) => {
         portal_publico_ativo: settings.getBool('portal_publico_ativo') === true,
         portal_mensagem_institucional: settings.getString('portal_mensagem_institucional') || '',
         cgu_cache_payload: publicPayload,
-        audit_trail: publicTrail,
+        audit_summary: auditSummary,
       })
     }
   } catch (_) {}

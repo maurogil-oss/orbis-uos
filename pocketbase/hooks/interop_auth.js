@@ -387,6 +387,38 @@ routerAdd('POST', '/backend/v1/webhooks/subscribe', (e) => {
   } catch (_) {}
 
   const targetUrl = body.url || 'https://cic.curitiba.pr.gov.br/webhooks/orbis-alerts'
+
+  const allowedDomains = [
+    'cic.curitiba.pr.gov.br',
+    'orbisurbano.goskip.app',
+    'www.orbis-uos.com.br',
+  ]
+  let isValidUrl = false
+  try {
+    if (typeof targetUrl === 'string' && targetUrl.startsWith('https://')) {
+      const match = targetUrl.match(/^https:\/\/([^/:?#]+)(?:[:/?#]|$)/i)
+      if (match && match[1]) {
+        const hostname = match[1].toLowerCase()
+        if (allowedDomains.indexOf(hostname) !== -1) {
+          isValidUrl = true
+        }
+      }
+    }
+  } catch (_) {
+    isValidUrl = false
+  }
+
+  if (!isValidUrl) {
+    return e.json(400, {
+      code: 400,
+      error: 'BAD_REQUEST',
+      message:
+        'A URL do webhook deve utilizar o protocolo HTTPS e pertencer a um dos domínios confiáveis homologados (' +
+        allowedDomains.join(', ') +
+        ').',
+    })
+  }
+
   const eventTypes = body.events || ['anomalia_critica_detectada', 'os_emitida']
 
   return e.json(200, {

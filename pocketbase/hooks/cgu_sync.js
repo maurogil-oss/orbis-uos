@@ -66,8 +66,37 @@ routerAdd(
       })
     }
 
-    // Se uma nova chave válida foi informada, atualizar no registro
+    // Se uma nova chave válida foi informada, atualizar no registro com controle de autorização
     if (inputApiKey && inputApiKey !== settingsRecord.getString('cgu_api_key')) {
+      const authUser = e.auth
+      const isSuperuser = Boolean(
+        authUser && typeof authUser.isSuperuser === 'function' && authUser.isSuperuser(),
+      )
+      const userRole =
+        authUser && typeof authUser.getString === 'function' ? authUser.getString('role') : ''
+      const isAdminRole = userRole === 'admin'
+
+      let isSameMunicipio = false
+      if (authUser && typeof authUser.getString === 'function') {
+        const userMunicipio = authUser.getString('municipio')
+        const recordMunicipio = settingsRecord.getString('municipio')
+        if (
+          userMunicipio &&
+          recordMunicipio &&
+          userMunicipio.toLowerCase() === recordMunicipio.toLowerCase()
+        ) {
+          isSameMunicipio = true
+        }
+      }
+
+      if (!isSuperuser && !isAdminRole && !isSameMunicipio) {
+        return e.json(403, {
+          error: 'FORBIDDEN',
+          message:
+            'Acesso negado. Apenas superusuários, administradores ou operadores do próprio município podem atualizar a chave da CGU.',
+        })
+      }
+
       settingsRecord.set('cgu_api_key', inputApiKey)
     }
 
